@@ -18,7 +18,7 @@ Shops are ranked by recorded outcomes, not star ratings, and the AI is held to a
 |---|---|
 | Software Requirements Specification | [docs/CS3151_SRS_AI_Car_Repair_Assistant_Final.pdf](docs/CS3151_SRS_AI_Car_Repair_Assistant_Final.pdf) (editable: [.docx](docs/CS3151_SRS_AI_Car_Repair_Assistant_Final.docx)) |
 | Code prototype | [prototype/index.html](prototype/index.html): see [prototype/README.md](prototype/README.md) for how to run it and a code map |
-| Prototype video (2 min) | [media/CS3151_Prototype_Demo.mp4](media/CS3151_Prototype_Demo.mp4) |
+| Prototype video (narrated) | [media/CS3151_Prototype_Demo.mp4](media/CS3151_Prototype_Demo.mp4) |
 | Pitching poster | [media/CS3151_Pitching_Poster_Final.pdf](media/CS3151_Pitching_Poster_Final.pdf) |
 
 **Live prototype (real AI):** https://claude.ai/artifact/UXZm6xEDcv1iMqdiQcRmeV
