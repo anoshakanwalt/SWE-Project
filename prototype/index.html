@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Repair Assistant Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped product, calm and trustworthy; the job card a good workshop hands you.
+   IDEA: every case is a repair ticket that moves through stamped stages, quote to verified fix.
+   PICTURE: the live app itself; a schematic Jeddah map with ranked shop pins.
+   COLOUR and TYPE: Red Sea teal lead, asphalt ink, safety green/amber/red only for drive-safety; Rubik (Latin + Arabic).
+   LAYOUT: top bar with role switch; driver as a phone-width column with case list; workshop and admin as two-pane desks. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f4,#101615);--card:light-dark(#ffffff,#18211f);--ink:light-dark(#15201e,#e6eeec);--mute:light-dark(#5b6966,#9fb0ac);
+--line:light-dark(#dbe3e1,#2a3734);--brand:light-dark(#0b6e6a,#3fb6ae);--brand-ink:#fff;--soft:light-dark(#e4f1ef,#1d2e2b);
+--safe:light-dark(#1f7a3d,#5cc983);--careful:light-dark(#9a5b00,#f0b357);--tow:light-dark(#b3261e,#ff7b72);
+--sea:light-dark(#cfe6ee,#16303a);--land:light-dark(#f7f6f1,#1b2321);--road:light-dark(#d6d2c4,#3a4440)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:22px}h3{font-size:17px}
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px max(3vw,14px)}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:17px;margin-inline-end:auto}
+.brand svg{flex:none}
+.roles{display:flex;background:var(--soft);border-radius:999px;padding:3px}
+.roles button{border:0;background:none;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px;font-weight:500;color:var(--mute)}
+.roles button[aria-pressed=true]{background:var(--brand);color:var(--brand-ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(3vw,14px) 60px}
+.note{font-size:13px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+.driver{display:grid;grid-template-columns:minmax(0,300px) minmax(0,560px);gap:18px;justify-content:center;align-items:start}
+@media(max-width:860px){.grid2,.driver{grid-template-columns:minmax(0,1fr)}.driver>section{order:-1}}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.warn{border-color:var(--tow);color:var(--tow)}
+.btn.small{min-height:36px;padding:6px 10px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.roles button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack>*+*{margin-top:12px}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+textarea{min-height:110px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:0;padding:0}
+.case{display:block;width:100%;text-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.case[aria-current=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.case b{display:block;font-weight:600}
+.status{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--brand);white-space:nowrap}
+.safety{border-radius:12px;padding:12px 14px;font-weight:600;border:2px solid currentColor;display:flex;gap:10px;align-items:flex-start}
+.safety.safe{color:var(--safe)}.safety.careful{color:var(--careful)}.safety.tow{color:var(--tow)}
+.safety span{color:var(--ink);font-weight:400;display:block;font-size:15px}
+.big{font-size:26px;font-weight:700;line-height:1.1}
+.meter{height:8px;background:var(--soft);border-radius:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--brand)}
+.shop{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--card)}
+.shop.sel{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.shop ul{margin:6px 0 0;padding-inline-start:18px;font-size:14px}
+.rank{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;flex:none}
+.map{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sea)}
+.map svg{display:block;width:100%;height:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.num,th.num{text-align:end;white-space:nowrap}
+.scroll{overflow-x:auto}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+.steps i{font-style:normal;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--mute)}
+.steps i.on{background:var(--brand);color:var(--brand-ink)}
+.alert{border-radius:12px;padding:12px 14px;background:light-dark(#fdecea,#3a1d1b);color:var(--tow);font-weight:500}
+.ok{border-radius:12px;padding:10px 14px;background:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:10px;min-height:40px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.toast{position:fixed;inset-inline:0;bottom:18px;display:grid;justify-items:center;gap:6px;pointer-events:none;z-index:50;padding:0 14px}
+.toast div{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:560px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--soft);border-top-color:var(--brand);border-radius:50%;animation:s 0.9s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+details summary{cursor:pointer;font-weight:500}
+.acc td{vertical-align:middle}.acc input{min-height:38px;padding:6px 8px}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 10px;font-size:14px}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.mic{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 12px;cursor:pointer}
+.mic[data-on=true]{background:var(--tow);color:#fff;border-color:var(--tow)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#0b6e6a"/><path d="M7 18l2-6c.4-1.2 1.4-2 2.6-2h6.8c1.2 0 2.2.8 2.6 2l2 6v4h-3v-2H10v2H7z" fill="#fff"/><circle cx="11" cy="17.5" r="1.4" fill="#0b6e6a"/><circle cx="19" cy="17.5" r="1.4" fill="#0b6e6a"/><path d="M20 6l2 2 4-4" stroke="#8fe3d8" stroke-width="2" fill="none"/></svg>
+    <span>AI Car Repair Assistant <span class="note" style="font-weight:400">prototype</span></span>
+  </div>
+  <div class="roles" role="group" aria-label="View as">
+    <button data-act="role" data-v="driver" aria-pressed="true">Driver</button>
+    <button data-act="role" data-v="workshop" aria-pressed="false">Workshop</button>
+    <button data-act="role" data-v="admin" aria-pressed="false">Admin</button>
+  </div>
+</header>
+<main class="wrap" id="main"><p class="note">Loading the prototype…</p></main>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+{
+/* ------------------------------------------------------------------ reference data (test data for the prototype) */
+const SPECS=[["ENG","Mechanical and engine"],["ELEC","Electrical and battery"],["AC","AC and cooling"],["BRK","Brakes and suspension"],["TYRE","Tyres and wheels"],["TRANS","Transmission"],["BODY","Body and paint"],["FUEL","Fuel system"],["GEN","General inspection"]];
+const SPEC=Object.fromEntries(SPECS);
+const REPAIR=SPECS.filter(s=>s[0]!=="GEN");
+const SERVICES=[["OIL","Oil change"],["TYRES","Tyre replacement or rotation"],["BATT","Battery replacement"],["BRKS","Brake service"],["ACGAS","AC gas refill"]];
+const SERVICE=Object.fromEntries(SERVICES);
+const BASE={ENG:[600,2500],ELEC:[200,900],AC:[250,1200],BRK:[300,1100],TYRE:[150,900],TRANS:[1200,5000],BODY:[500,3000],FUEL:[300,1500],GEN:[100,250],OIL:[120,220],TYRES:[300,1200],BATT:[250,550],BRKS:[200,450],ACGAS:[150,300]};
+const SVC_BY_SPEC={GEN:["OIL","BATT","ACGAS"],BRK:["BRKS","TYRES"],TYRE:["TYRES"],ELEC:["BATT"],AC:["ACGAS"],ENG:["OIL"]};
+const DISTRICTS=[["Al Rawdah",21.565,39.157],["Al Salamah",21.597,39.152],["Al Hamra",21.528,39.163],["Al Naeem",21.612,39.162],["Al Zahraa",21.588,39.132],["Al Aziziyah",21.556,39.205],["Al Safa",21.585,39.214],["Al Marwah",21.626,39.205],["Al Faisaliyah",21.566,39.184],["Al Baghdadiyah",21.494,39.184],["Al Sharafiyah",21.515,39.196],["Obhur",21.712,39.118],["Al Nahdah",21.621,39.141],["Al Rehab",21.559,39.226],["Al Sanaiyah (industrial)",21.428,39.222]];
+const DIST=Object.fromEntries(DISTRICTS.map(d=>[d[0],{lat:d[1],lng:d[2]}]));
+// [id, name, district, specs, inspection fee, price level, open, close, open Friday, accepts towed, verified, seed history {jobs, held, unapproved, fixAnswered, fixed}]
+const SHOP_ROWS=[
+["s01","Al-Noor Brake Centre","Al Rawdah",["BRK","TYRE"],50,1.0,8,22,false,false,true,[20,18,1,17,15]],
+["s02","Jeddah Auto Care","Al Salamah",["ENG","GEN","BRK"],0,0.9,9,23,true,false,true,[3,3,0,3,2]],
+["s03","Red Sea Auto Electric","Al Sharafiyah",["ELEC","AC"],60,1.05,8,21,false,false,true,[26,21,2,22,19]],
+["s04","Al Hamra Cooling Works","Al Hamra",["AC","ELEC"],40,1.0,9,22,false,false,true,[14,12,0,12,11]],
+["s05","Corniche Engine House","Al Zahraa",["ENG","TRANS"],80,1.25,8,20,false,false,true,[31,24,4,27,21]],
+["s06","Faisaliyah Transmission Specialists","Al Faisaliyah",["TRANS","ENG"],100,1.15,8,20,false,true,true,[18,16,1,15,13]],
+["s07","Obhur Tyre and Wheel","Obhur",["TYRE","BRK"],0,0.9,9,23,true,false,true,[9,8,0,8,8]],
+["s08","Al Safa Body and Paint","Al Safa",["BODY"],0,1.0,8,20,false,true,true,[22,17,3,19,17]],
+["s09","Marwah Fuel Injection Centre","Al Marwah",["FUEL","ENG"],70,1.1,8,21,false,false,true,[12,10,1,10,9]],
+["s10","Sanaiyah General Garage","Al Sanaiyah (industrial)",["GEN","ENG","BRK","ELEC"],30,0.8,7,22,true,true,true,[40,30,6,35,27]],
+["s11","Baghdadiyah Battery and Electric","Al Baghdadiyah",["ELEC"],0,0.85,8,23,true,false,true,[2,2,0,2,2]],
+["s12","Al Naeem Quick Service","Al Naeem",["GEN"],0,0.95,7,23,true,false,true,[25,24,0,20,19]],
+["s13","Rehab Suspension Works","Al Rehab",["BRK","TYRE"],40,0.95,8,21,false,false,true,[16,13,2,14,12]],
+["s14","Aziziyah Auto Clinic","Al Aziziyah",["GEN","ENG","AC","ELEC"],60,1.1,8,22,false,true,true,[28,25,1,24,21]],
+["s15","Nahdah Fuel Systems","Al Nahdah",["FUEL"],50,1.0,9,21,false,false,true,[7,6,0,6,5]],
+["s16","Al Zahraa Collision Repair","Al Zahraa",["BODY"],0,1.15,8,20,false,true,true,[11,9,1,10,9]],
+["s17","Palestine Street Motors","Al Rawdah",["ENG","TRANS","GEN"],50,1.0,9,22,false,false,true,[4,3,1,4,3]],
+["s18","Marwah Cool Air","Al Marwah",["AC"],30,0.9,9,23,true,false,true,[19,18,0,16,15]],
+["s19","Sanaiyah Heavy Repairs","Al Sanaiyah (industrial)",["ENG","TRANS","BODY"],50,0.85,7,20,false,true,true,[35,26,5,30,24]],
+["s20","Salamah Car Electric","Al Salamah",["ELEC"],40,0.95,9,22,false,false,false,[0,0,0,0,0]]];
+const jitter=i=>((i*7919)%97)/97-0.5;
+const SEED_SHOPS=SHOP_ROWS.map((r,i)=>{const d=DIST[r[2]];return{id:r[0],name:r[1],district:r[2],lat:d.lat+jitter(i)*0.012,lng:d.lng+jitter(i+5)*0.012,specs:r[3],fee:r[4],level:r[5],open:r[6],close:r[7],fri:r[8],towed:r[9],verified:r[10],seed:{jobs:r[11][0],held:r[11][1],unapp:r[11][2],fixAns:r[11][3],fixed:r[11][4],fixedJobs:Math.round(r[11][0]*(0.25+((i*37)%40)/100))},services:[...new Set(r[3].flatMap(s=>SVC_BY_SPEC[s]||[]))]}});
+// AI accuracy history (last 90 days) before the prototype: verified cases, top-1 hits, top-2 hits
+const SEED_ACC={ENG:[52,34,43],ELEC:[21,12,16],AC:[41,32,37],BRK:[64,52,59],TYRE:[28,24,26],TRANS:[12,8,10],BODY:[18,16,17],FUEL:[9,6,8]};
+const DEFAULT_SETTINGS={thr:Object.fromEntries(REPAIR.map(s=>[s[0],{one:75,two:50}])),weights:{rec:40,time:30,budget:20,open:10},
+ roadside:[["Emergency (police, ambulance)","911"],["Saudi Red Crescent","997"],["Your insurer's roadside assistance","number on your policy"]]};
+const BUDGETS=[["any","No limit",0,1e9],["lt300","Under SAR 300",0,300],["300","SAR 300–800",300,800],["800","SAR 800–2,000",800,2000],["2000","Over SAR 2,000",2000,1e9]];
+const STATUS=["Triaged","Sent","Quoted","Accepted","Revision pending","Outcome recorded","Price confirmed","Verified"];
+const QNOTE={fixed:"Fixed price. The shop cannot charge more unless you approve extra work in the app.",estimate:"Estimate only. The final price may change after inspection. Any increase must be approved by you in the app.",inspect:"Inspect first: the shop wants to see the car before quoting. You pay only the inspection fee unless you accept the quote it sends afterwards."};
+const LEVEL={safe:["Safe to drive","Drive normally to the shop; book soon."],careful:["Drive carefully","Drive slowly to a nearby shop; avoid highways and long trips."],tow:["Stop and tow","Do not drive the car. Park safely, switch on hazard lights and call for help."]};
+const LRANK={safe:0,careful:1,tow:2};
+const RED_FLAGS=[
+ [/brakes?\s*(fail|failed|not working|don'?t work|went|go(es)? to the floor)|no brakes|pedal (goes |went )?(to )?the floor|فرامل.{0,12}(ما|لا)\s*(تشتغل|تمسك|تعمل)|الفرامل (خربانه|خربانة|فاصلة)/i,"Brake failure"],
+ [/smoke|smoking|دخان/i,"Smoke from the car"],
+ [/burning smell|smell of burning|smells? burnt|ريحة (حريق|احتراق|شياط)/i,"Burning smell"],
+ [/(fuel|petrol|gas(oline)?) leak|leaking (fuel|petrol)|smell of (petrol|fuel|gasoline)|تسريب\s*(بنزين|وقود)|ريحة بنزين/i,"Fuel leak"],
+ [/steering (is )?(locked|stuck|failed|heavy and|loose)|can'?t steer|(الدركسون|المقود).{0,12}(ثقيل|علق|فاصل|ما يلف)/i,"Loss of steering"],
+ [/overheat|heats? up|heating up|gets? (very )?hot|getting (very )?hot|temperature (light|gauge|warning).{0,20}(red|high|max)|red temperature|(ارتفاع|ارتفعت) (الحرارة|حرارة)|السيارة (تسخن|سخنت)|حرارة المكينة/i,"Red temperature warning or overheating"],
+ [/oil (pressure|warning) (light|lamp)|oil light (is )?(on|red)|(لمبة|ضغط) الزيت/i,"Oil-pressure warning"],
+ [/wheel (is )?(wobbl|coming off|loose)|العجلة.{0,10}(تتحرك|فاكة)/i,"Loose wheel"]];
+
+/* ------------------------------------------------------------------ helpers */
+const cuse=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sar=n=>"SAR "+Math.round(n).toLocaleString("en");
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nowIso=()=>new Date().toISOString();
+const fmtT=iso=>{try{const d=new Date(iso);return d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function toast(msg){const t=$("#toast"),d=document.createElement("div");d.textContent=msg;t.appendChild(d);while(t.children.length>2)t.firstChild.remove();setTimeout(()=>d.remove(),4200)}
+function km(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+/* ------------------------------------------------------------------ store: shared database when available, memory otherwise */
+const S={cases:{},audit:[],shopsExtra:{},settings:JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),mode:"loading",stale:false};
+let db=null,sample=null,dict=null;
+const queues={};
+function write(path,data){ // one write at a time per document
+  const run=async()=>{try{if(db)await db.doc(path).set(data)}catch(e){toast("Could not save ("+(e&&e.code||"error")+"). Changes may be lost.")}};
+  queues[path]=(queues[path]||Promise.resolve()).then(run);return queues[path]}
+function saveCase(c){c.updatedAt=nowIso();S.cases[c.id]=c;softRender();return write("cases/"+c.id,JSON.parse(JSON.stringify(c)))}
+function saveSettings(){softRender();return write("settings/main",JSON.parse(JSON.stringify(S.settings)))}
+function saveShop(sh){S.shopsExtra[sh.id]=sh;softRender();return write("shops/"+sh.id,JSON.parse(JSON.stringify(sh)))}
+function audit(actor,action,caseId,details){const e={id:uid("a"),at:nowIso(),actor,action,caseId:caseId||"",details:details||""};S.audit.unshift(e);if(db){db.collection("audit").doc(e.id).set(e).catch(()=>{})}}
+function shops(){const m={};for(const s of SEED_SHOPS)m[s.id]=Object.assign({},s);for(const id in S.shopsExtra){m[id]=Object.assign({},m[id]||{},S.shopsExtra[id])}return Object.values(m)}
+function shopById(id){return shops().find(s=>s.id===id)}
+
+/* ------------------------------------------------------------------ scores (FR-20) and AI accuracy (FR-21, FR-22) */
+function lastApproved(c){const q=c.quotes&&c.quotes[c.accepted];let a=q?q.high:0;for(const r of c.revisions||[])if(r.decision==="Approved")a=r.amount;return a}
+const qkind=q=>(q&&q.kind)||"estimate";
+function priceText(q){return qkind(q)==="fixed"?sar(q.low)+" (fixed)":sar(q.low)+"–"+q.high.toLocaleString("en")+" (estimate)"}
+function overApproved(c,fin){const q=c.quotes[c.accepted];return qkind(q)==="fixed"?fin>lastApproved(c):fin>1.05*lastApproved(c)}
+function heldQuote(c,fin){const q=c.quotes[c.accepted];return qkind(q)==="fixed"?fin<=lastApproved(c):fin<=1.10*q.high}
+function liveJobs(shopId){return Object.values(S.cases).filter(c=>c.accepted===shopId&&c.status==="Verified"&&!(c.dispute&&c.dispute.status==="Open")&&!(c.dispute&&c.dispute.decision==="Exclude"))}
+function score(sh){const s=sh.seed||{jobs:0,held:0,unapp:0,fixAns:0,fixed:0,fixedJobs:0};let jobs=s.jobs,held=s.held,unapp=s.unapp,fa=s.fixAns,fx=s.fixed,fj=s.fixedJobs||0;
+  for(const c of liveJobs(sh.id)){const q=c.quotes[c.accepted],fin=(c.confirm&&c.confirm.paid)||c.outcome.final;jobs++;if(heldQuote(c,fin))held++;if(overApproved(c,fin))unapp++;if(qkind(q)==="fixed")fj++;
+    if(c.type==="repair"&&c.fix&&c.fix.answer!=="No answer"){fa++;if(c.fix.answer==="Fixed")fx++}}
+  return{jobs,held,unapp,fixAns:fa,fixed:fx,fixedJobs:fj,fixedRate:jobs?fj/jobs:0,heldRate:jobs?held/jobs:0,unappRate:jobs?unapp/jobs:0,fixRate:fa?fx/fa:0,isNew:jobs<5}}
+function platformAvg(){let a=0,n=0;for(const sh of shops()){const s=score(sh);if(!s.isNew){a+=0.5*s.heldRate+0.5*s.fixRate;n++}}return n?a/n:0.7}
+function accuracy(){const out={};for(const [k] of REPAIR){const z=SEED_ACC[k];out[k]={n:z[0],t1:z[1],t2:z[2]}}
+  for(const c of Object.values(S.cases)){if(c.type!=="repair"||!c.ai||!c.outcome||c.ai.manual)continue;const a=c.outcome.spec;if(!out[a]||a==="GEN")continue;out[a].n++;if(c.ai.s1===a)out[a].t1++;if(c.ai.s1===a||c.ai.s2===a)out[a].t2++}
+  for(const k in out){const o=out[k];o.r1=o.n?o.t1/o.n:0;o.r2=o.n?o.t2/o.n:0;o.alert=o.n>=20&&o.r1<0.60;o.public=o.n>=20}return out}
+function thresholds(spec){const t=(S.settings.thr&&S.settings.thr[spec])||{one:75,two:50};const acc=accuracy()[spec];if(acc&&acc.alert)return{one:Math.max(t.one,90),two:Math.max(t.two,90),raised:true};return{one:t.one,two:t.two,raised:false}}
+
+/* ------------------------------------------------------------------ safety rules (FR-05) */
+function ruleCheck(text){const hits=[];for(const [re,name] of RED_FLAGS)if(re.test(text))hits.push(name);return hits}
+function applySafety(aiLevel,drivable,text){const cand=[["AI assessment",aiLevel||"safe"]];
+  const d={yes:"safe",unsure:"careful",no:"tow"}[drivable]||"safe";cand.push(["Driver's answer to \"Can the car be driven?\"",d]);
+  const flags=ruleCheck(text);if(flags.length)cand.push(["Red-flag rule: "+flags.join(", "),"tow"]);
+  let best=cand[0];for(const c of cand)if(LRANK[c[1]]>LRANK[best[1]])best=c;return{level:best[1],by:best[0],flags}}
+
+/* ------------------------------------------------------------------ ranking (FR-08 to FR-11) */
+function openNow(sh,d=new Date()){const day=d.getDay(),h=d.getHours()+d.getMinutes()/60;if(day===5&&!sh.fri)return false;const o=day===5?16:sh.open;return h>=o&&h<sh.close}
+function priceRange(sh,code){const b=BASE[code]||BASE.GEN;return[Math.round(b[0]*sh.level/10)*10,Math.round(b[1]*sh.level/10)*10]}
+function travel(c,sh){const o=DIST[c.area]||DIST["Al Rawdah"];const d=km(o,sh);return{km:d,min:Math.round(4+d*1.35/32*60)}}
+function rankShops(c){const W=S.settings.weights,tot=(W.rec+W.time+W.budget+W.open)||100;const avg=platformAvg();const B=BUDGETS.find(b=>b[0]===c.budget)||BUDGETS[0];
+  const need=c.type==="maintenance"?null:c.recSpecs;let list=shops().filter(sh=>sh.verified);
+  list=list.filter(sh=>c.type==="maintenance"?(sh.services||[]).includes(c.service):need.some(s=>sh.specs.includes(s)));
+  if(c.appliedSafety==="tow")list=list.filter(sh=>sh.towed);
+  const out=[];for(const sh of list){const t=travel(c,sh);if(t.km>c.radius)continue;const sc=score(sh);
+    const code=c.type==="maintenance"?c.service:(need.find(s=>sh.specs.includes(s))||"GEN");const pr=priceRange(sh,code);
+    const rec=sc.isNew?avg:0.5*sc.heldRate+0.5*sc.fixRate;const tim=1-clamp(t.min,0,60)/60;
+    let bud=1;if(B[0]!=="any"){const lo=Math.max(pr[0],B[2]),hi=Math.min(pr[1],B[3]);bud=hi>lo?(hi-lo)/(pr[1]-pr[0]):(pr[0]>B[3]?0:0.3)}
+    const op=openNow(sh)?1:0;const total=(W.rec*rec+W.time*tim+W.budget*bud+W.open*op)/tot;
+    const reasons=[];
+    const parts=[[W.rec*rec,sc.isNew?"New: not enough verified jobs yet":`Held its quote in ${sc.held} of ${sc.jobs} verified jobs`],
+      [W.time*tim,`About ${t.min} min away (${t.km.toFixed(1)} km)`],[W.budget*bud,B[0]==="any"?`Usual price ${sar(pr[0])}–${pr[1].toLocaleString("en")}`:(bud>0.5?`Usual price ${sar(pr[0])}–${pr[1].toLocaleString("en")} fits your budget`:`Usual price ${sar(pr[0])}–${pr[1].toLocaleString("en")} may be above your budget`)],
+      [W.open*op+0.01,op?`Open now, until ${sh.close}:00`:`Closed now, opens at ${(new Date().getDay()===5?16:sh.open)}:00`]];
+    if(!sc.isNew&&sc.fixAns)parts.push([W.rec*rec*0.9,`Fixed it the first time in ${sc.fixed} of ${sc.fixAns} checked repairs`]);
+    parts.sort((a,b)=>b[0]-a[0]);for(const p of parts.slice(0,3))reasons.push(p[1]);
+    out.push({sh,t,sc,pr,total,reasons,code,open:!!op})}
+  out.sort((a,b)=>b.total-a.total);return out}
+
+/* ------------------------------------------------------------------ AI calls (FR-02, FR-03, FR-07) */
+const LIST=REPAIR.map(s=>s[0]+" = "+s[1]).join("; ");
+function withTimeout(p,ms,ctrl){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>{try{ctrl.abort()}catch(e){};rej({code:"timeout"})},ms))])}
+async function askQuestions(c,images){const ctrl=new AbortController();
+  const prompt=`You are the triage assistant of a car repair app in Saudi Arabia. A driver described a car problem. Ask at most 3 short follow-up questions that would best separate the likely shop specialties (${LIST}) and reveal any danger. Each question needs 2 to 4 short answer options, the last one meaning "I don't know". Write the questions and options in the same language as the driver's description (Arabic if it is Arabic, otherwise English).
+Vehicle: ${c.vehicle}
+Can the car be driven (driver's answer): ${c.drivableText}
+Description: """${c.description}"""
+${images.length?"Photos from the driver are attached.":""}
+Reply with JSON only: {"questions":[{"q":"...","options":["...","..."]}]}`;
+  const r=await withTimeout(sample.json(prompt,{modelTier:"quick",signal:ctrl.signal,images:images.length?images:undefined}),20000,ctrl);
+  const qs=(r&&Array.isArray(r.questions)?r.questions:[]).slice(0,3).map(q=>({q:String(q.q||"").slice(0,200),options:(Array.isArray(q.options)?q.options:[]).slice(0,4).map(o=>String(o).slice(0,80))})).filter(q=>q.q&&q.options.length>=2);
+  return qs}
+async function askTriage(c,images){const ctrl=new AbortController();
+  const qa=(c.answers||[]).map(a=>`- ${a.q} → ${a.a}`).join("\n")||"(none)";
+  const prompt=`You are the triage assistant of a car repair app in Saudi Arabia. Suggest which kind of workshop should inspect this car. You are giving a suggestion, not a diagnosis.
+Shop specialties (use the codes): ${LIST}.
+Safety levels: safe (safe to drive normally), careful (drive slowly to a nearby shop), tow (do not drive; call for a tow).
+Vehicle: ${c.vehicle}
+Can the car be driven (driver's answer): ${c.drivableText}
+Description: """${c.description}"""
+Follow-up answers:
+${qa}
+${images.length?"Photos from the driver are attached.":""}
+Rules: give the two most likely specialties with honest confidence percentages (0 to 100, together at most 100). If the description is too vague to tell, set "vague": true. "reason" is ONE plain sentence for the driver in the driver's language. "areas_to_check" lists up to 3 things a mechanic should check, worded as checks (not as a diagnosis), in English. "summary" is a structured symptom summary for the workshop in English (symptoms, when they occur, warning lights, the driver's answers), at most 60 words, without any diagnosis or confidence.
+Reply with JSON only: {"specialty1":"CODE","confidence1":0,"specialty2":"CODE","confidence2":0,"safety":"safe|careful|tow","reason":"...","areas_to_check":["..."],"summary":"...","vague":false}`;
+  const r=await withTimeout(sample.json(prompt,{modelTier:"default",signal:ctrl.signal,images:images.length?images:undefined}),20000,ctrl);
+  const ok=k=>REPAIR.some(s=>s[0]===k);let s1=ok(r.specialty1)?r.specialty1:"ENG",s2=ok(r.specialty2)&&r.specialty2!==s1?r.specialty2:REPAIR.find(s=>s[0]!==s1)[0];
+  let c1=clamp(Math.round(+r.confidence1||0),0,100),c2=clamp(Math.round(+r.confidence2||0),0,100);if(c1+c2>100)c2=100-c1;
+  return{s1,c1,s2,c2,safety:LRANK[r.safety]!=null?r.safety:"careful",reason:String(r.reason||"").slice(0,300),areas:(Array.isArray(r.areas_to_check)?r.areas_to_check:[]).slice(0,3).map(x=>String(x).slice(0,140)),summary:String(r.summary||"").slice(0,600),vague:!!r.vague,at:nowIso()}}
+function gate(ai){const t=thresholds(ai.s1);if(ai.vague||ai.c1<t.two)return{gate:"general",specs:["GEN"],raised:t.raised};if(ai.c1>=t.one)return{gate:"one",specs:[ai.s1],raised:t.raised};return{gate:"two",specs:[ai.s1,ai.s2],raised:t.raised}}
+
+/* ------------------------------------------------------------------ UI state */
+const ui={role:"driver",caseId:null,wiz:null,draft:{vehicle:"Toyota Camry 2018, 142,000 km",description:"",drivable:"yes",area:"Al Rawdah",radius:15,budget:"any",type:"repair",service:"OIL"},photos:[],sel:[],busy:"",err:"",ws:"s01",wsCase:null,qkind:"fixed",adminTab:"accuracy",auditFilter:""};
+let pending=false;
+function softRender(){const a=document.activeElement;if(a&&$("#main").contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){pending=true;return}render()}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(!pending)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("#main").contains(a))return;pending=false;render()},0));
+
+/* ------------------------------------------------------------------ shared bits of markup */
+function stepper(c){const order=c.type==="maintenance"?STATUS.filter(s=>s!=="Revision pending"):STATUS;const st=c.status==="Disputed"?((c.dispute&&c.dispute.prev)||"Outcome recorded"):c.status;const i=order.indexOf(st);
+  return `<div class="steps" aria-label="Case progress">${order.map((s,k)=>`<i class="${k<=i?"on":""}">${esc(s)}</i>`).join("")}</div>`}
+function safetyBox(c){if(c.type!=="repair"||!c.appliedSafety)return"";const L=LEVEL[c.appliedSafety];const ic={safe:"✓",careful:"!",tow:"■"}[c.appliedSafety];
+  return `<div class="safety ${c.appliedSafety}" role="status"><span aria-hidden="true" style="font-size:20px;line-height:1">${ic}</span><div>${esc(L[0])}<span>${esc(L[1])}</span><span class="note">Set by: ${esc(c.safetyBy||"")}</span></div></div>`}
+function caseTitle(c){return c.type==="maintenance"?SERVICE[c.service]:(c.recSpecs||[]).map(s=>SPEC[s]).join(" or ")||"Problem"}
+
+/* ------------------------------------------------------------------ map */
+function mapSvg(c,ranked){const W=520,H=440,box={n:21.74,s:21.40,w:39.08,e:39.27};const X=lng=>(lng-box.w)/(box.e-box.w)*W,Y=lat=>(box.n-lat)/(box.n-box.s)*H;
+  const coast=[[21.74,39.105],[21.70,39.108],[21.66,39.112],[21.62,39.122],[21.59,39.118],[21.56,39.128],[21.53,39.145],[21.50,39.160],[21.47,39.170],[21.44,39.178],[21.40,39.185]];
+  const land=`M${X(coast[0][1])},0 `+coast.map(p=>`L${X(p[1]).toFixed(1)},${Y(p[0]).toFixed(1)}`).join(" ")+` L${W},${H} L${W},0 Z`;
+  const roads=[[[21.74,39.118],[21.62,39.132],[21.55,39.142],[21.50,39.168],[21.40,39.192]],[[21.70,39.175],[21.60,39.172],[21.52,39.180],[21.40,39.200]],[[21.70,39.205],[21.60,39.200],[21.50,39.205],[21.40,39.215]],[[21.66,39.232],[21.55,39.232],[21.40,39.240]],
+   [[21.585,39.12],[21.585,39.26]],[[21.553,39.13],[21.553,39.26]],[[21.625,39.125],[21.625,39.26]],[[21.505,39.16],[21.505,39.26]]];
+  const rd=roads.map(r=>`<path d="M${r.map(p=>X(p[1]).toFixed(1)+","+Y(p[0]).toFixed(1)).join(" L")}" stroke="var(--road)" stroke-width="5" fill="none" stroke-linecap="round"/>`).join("");
+  const labels=DISTRICTS.map(d=>`<text x="${X(d[2]).toFixed(0)}" y="${(Y(d[1])+16).toFixed(0)}" font-size="10" fill="var(--mute)" text-anchor="middle">${esc(d[0].replace(" (industrial)",""))}</text>`).join("");
+  const o=DIST[c.area]||DIST["Al Rawdah"];
+  const rad=c.radius/((box.e-box.w)*111*Math.cos(21.55*Math.PI/180))*W;
+  const pins=ranked.slice(0,9).map((r,i)=>{const x=X(r.sh.lng),y=Y(r.sh.lat),sel=ui.sel.includes(r.sh.id);return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="${sel?"var(--brand)":"var(--ink)"}" stroke="var(--card)" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" font-size="11" font-weight="700" fill="var(--bg)" text-anchor="middle">${i+1}</text></g>`}).join("");
+  return `<div class="map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schematic map of Jeddah with matched shops"><path d="${land}" fill="var(--land)"/>${rd}
+  <circle cx="${X(o.lng)}" cy="${Y(o.lat)}" r="${rad.toFixed(0)}" fill="var(--brand)" fill-opacity=".08" stroke="var(--brand)" stroke-dasharray="4 4"/>${labels}
+  <text x="16" y="${H/2}" font-size="13" fill="var(--mute)" transform="rotate(-90 16 ${H/2})" text-anchor="middle">Red Sea</text>
+  <circle cx="${X(o.lng)}" cy="${Y(o.lat)}" r="7" fill="var(--tow)" stroke="var(--card)" stroke-width="3"/>${pins}</svg></div>
+  <p class="note">Schematic map with approximate positions. The full system uses Google Maps (FR-10); here travel times are estimated from straight-line distance, which is the system's own fallback.</p>`}
+
+/* ------------------------------------------------------------------ DRIVER */
+function driverView(){const mine=Object.values(S.cases).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  const cur=ui.caseId&&S.cases[ui.caseId];
+  return `<div class="driver"><aside class="stack"><button class="btn pri" data-act="new" style="width:100%">+ Something is wrong with my car</button>
+  <div><h3 style="margin-bottom:8px">My cases</h3>${mine.length?`<ul class="list">${mine.map(c=>`<li><button class="case" data-act="open" data-id="${esc(c.id)}" aria-current="${c.id===ui.caseId&&!ui.wiz}"><b>${esc(caseTitle(c))}</b><span class="status">${esc(c.status)}</span> <span class="note">${esc(fmtT(c.createdAt))}</span></button></li>`).join("")}</ul>`:`<p class="note">No cases yet. Start with the button above.</p>`}</div>
+  <details class="card"><summary>About this prototype</summary><div class="note stack" style="margin-top:8px"><p>Real AI triage (follow-up questions, specialty, confidence, safety level, symptom summary) and the real rules from the SRS: confidence gating, red-flag rules, ranking weights, trust scores and AI accuracy.</p><p>Simulated: a schematic map instead of Google Maps, about 20 test workshops in Jeddah with sample history, in-app notices instead of email and SMS, and a "skip 7 days" button for the fix check. Data is saved and shared across the three views.</p></div></details></aside>
+  <section>${ui.wiz?wizard():cur?driverCase(cur):`<div class="card stack"><h2>Describe a car problem</h2><p>Tell the assistant what is wrong. It asks a few questions, suggests which kind of workshop to visit, says whether the car is safe to drive, and ranks nearby shops by their verified record.</p><button class="btn pri" data-act="new">Start</button></div>`}</section></div>`}
+
+function wizard(){const d=ui.draft,w=ui.wiz;
+  if(w.step==="input")return `<form class="card stack" data-form="describe"><h2>What is wrong with your car?</h2>
+  <div class="chips" role="group" aria-label="Request type"><button type="button" class="chip" data-act="dtype" data-v="repair" aria-pressed="${d.type==="repair"}">A problem or fault</button><button type="button" class="chip" data-act="dtype" data-v="maintenance" aria-pressed="${d.type==="maintenance"}">Basic maintenance</button></div>
+  <div><label for="veh">Car (make, model, year, mileage)</label><input id="veh" data-bind="vehicle" value="${esc(d.vehicle)}" required></div>
+  ${d.type==="repair"?`<div><label for="desc">Describe the problem in Arabic or English</label><textarea id="desc" data-bind="description" dir="auto" maxlength="1000" placeholder="For example: grinding noise when I brake, louder this week" required>${esc(d.description)}</textarea>
+  <div class="row" style="margin-top:6px">${dict?`<button type="button" class="mic" data-act="mic" data-on="${!!ui.listening}">${ui.listening?"Stop voice input":"Voice input"}</button>`:""}<label class="btn small" style="margin:0;display:inline-flex;align-items:center">Add photos (up to 3)<input type="file" accept="image/jpeg,image/png" multiple data-act="photos" style="display:none"></label><span class="note">${ui.photos.length} photo${ui.photos.length===1?"":"s"} added</span></div></div>
+  <div><label>Can the car be driven?</label><div class="chips" role="group">${[["yes","Yes"],["unsure","Yes, but it feels unsafe"],["no","No"]].map(o=>`<button type="button" class="chip" data-act="drv" data-v="${o[0]}" aria-pressed="${d.drivable===o[0]}">${o[1]}</button>`).join("")}</div></div>`
+  :`<div><label for="svc">Service</label><select id="svc" data-bind="service">${SERVICES.map(s=>`<option value="${s[0]}" ${d.service===s[0]?"selected":""}>${esc(s[1])}</option>`).join("")}</select></div>`}
+  <div class="row" style="align-items:flex-end"><div style="flex:1 1 180px"><label for="area">Your area</label><select id="area" data-bind="area">${DISTRICTS.map(x=>`<option ${d.area===x[0]?"selected":""}>${esc(x[0])}</option>`).join("")}</select></div>
+  <div style="flex:1 1 120px"><label for="rad">Distance</label><select id="rad" data-bind="radius">${[5,10,15,25,50].map(r=>`<option value="${r}" ${+d.radius===r?"selected":""}>Within ${r} km</option>`).join("")}</select></div>
+  <div style="flex:1 1 160px"><label for="bud">Budget (optional)</label><select id="bud" data-bind="budget">${BUDGETS.map(b=>`<option value="${b[0]}" ${d.budget===b[0]?"selected":""}>${esc(b[1])}</option>`).join("")}</select></div></div>
+  ${ui.err?`<p class="alert">${esc(ui.err)}</p>`:""}
+  <div class="row"><button class="btn pri" ${ui.busy?"disabled":""}>${ui.busy?`<span class="spin"></span> ${esc(ui.busy)}`:"Continue"}</button><button type="button" class="btn" data-act="cancelwiz">Cancel</button></div>
+  ${d.type==="repair"?`<p class="note">The assistant gets your description, car and photos only: no name, phone number or exact location.</p>`:""}</form>`;
+  if(w.step==="questions"){const q=w.questions[w.qi];return `<div class="card stack"><p class="note">Question ${w.qi+1} of ${w.questions.length}</p><h2 dir="auto">${esc(q.q)}</h2>
+  <div class="stack">${q.options.map((o,i)=>`<button class="btn" style="width:100%;text-align:start" data-act="answer" data-i="${i}" dir="auto">${esc(o)}</button>`).join("")}</div>
+  <div class="row">${w.qi>0?`<button class="btn small" data-act="qback">Back</button>`:""}<button class="btn small" data-act="qskip">Skip the questions</button></div></div>`}
+  if(w.step==="thinking")return `<div class="card"><p><span class="spin"></span> ${esc(ui.busy||"Working…")}</p></div>`;
+  if(w.step==="manual")return `<div class="card stack"><h2>Choose a specialty yourself</h2><p class="alert">${esc(w.why||"The AI did not answer within 20 seconds.")}</p><p>The app still works without the AI (degraded mode, NFR-03). Pick the kind of shop, or General inspection if you are not sure.</p>
+  <div class="chips">${SPECS.map(s=>`<button class="chip" data-act="manualspec" data-v="${s[0]}">${esc(s[1])}</button>`).join("")}</div></div>`;
+  return ""}
+
+function driverCase(c){const parts=[`<div class="card stack"><div class="row" style="justify-content:space-between"><h2 dir="auto">${esc(caseTitle(c))}</h2><span class="status">${esc(c.status)}</span></div>${stepper(c)}<p class="note">${esc(c.vehicle)} · ${esc(c.area)} · case ${esc(c.id.slice(-6))}</p>`];
+  if(c.type==="repair"){parts.push(`<p dir="auto" style="margin:0">“${esc(c.description)}”</p>`);
+    if(c.appliedSafety==="tow"&&c.status==="Triaged")parts.push(towScreen(c));
+    parts.push(safetyBox(c));
+    if(c.ai&&!c.ai.manual){const acc=accuracy();const a=acc[c.ai.s1];
+      parts.push(`<div class="stack"><div><div class="note">Suggested workshop</div><div class="big">${esc(c.recSpecs.map(s=>SPEC[s]).join(" or "))}</div></div>
+      <div><div class="row" style="justify-content:space-between"><span>${esc(SPEC[c.ai.s1])}</span><b>${c.ai.c1}%</b></div><div class="meter"><i style="width:${c.ai.c1}%"></i></div>
+      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="note">${esc(SPEC[c.ai.s2])}</span><span class="note">${c.ai.c2}%</span></div><div class="meter"><i style="width:${c.ai.c2}%;opacity:.45"></i></div></div>
+      <p dir="auto" style="margin:0"><b>Why:</b> ${esc(c.ai.reason)}</p>
+      ${c.gate==="general"?`<p class="ok">The assistant is not sure enough${c.gateRaised?" (this specialty's threshold was raised because its accuracy dropped)":""}, so it recommends a General inspection first.</p>`:c.gate==="two"?`<p class="ok">Confidence is between the two thresholds, so shops for either specialty are shown.</p>`:""}
+      ${a&&a.public?`<p class="note">Verified accuracy of the assistant for ${esc(SPEC[c.ai.s1])}: right first time in ${Math.round(a.r1*100)}% of ${a.n} checked cases (last 90 days).</p>`:a?`<p class="note">Not enough verified cases yet to show the assistant's accuracy for ${esc(SPEC[c.ai.s1])}.</p>`:""}
+      <p class="note">This is a suggestion, not a diagnosis. A mechanic must inspect the car.</p></div>`)}
+    else if(c.ai&&c.ai.manual)parts.push(`<p class="ok">Specialty chosen by you (AI not used): <b>${esc(SPEC[c.recSpecs[0]])}</b></p>`)}
+  else parts.push(`<p class="ok">Maintenance request: no AI triage or safety level needed.</p>`);
+  parts.push(`</div>`);
+  if(c.status==="Triaged")parts.push(shopPicker(c));
+  else parts.push(quotesPanel(c));
+  return parts.join("")}
+
+function towScreen(c){const best=rankShops(c)[0];
+  const sug=best?`<div class="card stack" style="color:var(--ink);padding:10px 12px"><b>Where to tow it</b><p style="margin:0">${esc(best.sh.name)}, ${esc(best.sh.district)}: about ${best.t.min} min away (${best.t.km.toFixed(1)} km). It accepts towed cars${best.sc.isNew?"":` and held its quote in ${best.sc.held} of ${best.sc.jobs} verified jobs`}.</p><div class="row"><a class="btn small" href="https://www.google.com/maps/dir/?api=1&destination=${best.sh.lat.toFixed(5)},${best.sh.lng.toFixed(5)}" target="_blank" rel="noopener">Location for the tow truck</a></div><p class="note" style="margin:0">Once the car is there, select this shop below and send the case so it can inspect the car and quote.</p></div>`:`<p class="note" style="color:var(--ink);margin:0">No verified shop that accepts towed cars was found within ${c.radius} km. Try a wider distance below.</p>`;
+  return `<div class="alert stack" style="color:var(--tow)"><h3>Do not drive the car</h3><p style="color:var(--ink);margin:0">Park in a safe place, switch on your hazard lights and stay away from traffic.</p><ul style="color:var(--ink);margin:0;padding-inline-start:18px">${S.settings.roadside.map(r=>`<li>${esc(r[0])}: <b>${esc(r[1])}</b>${/^\d+$/.test(r[1])?` <a href="tel:${esc(r[1])}">call</a>`:""}</li>`).join("")}</ul>${sug}<p class="note" style="margin:0">Only shops that accept towed cars are shown below.</p></div>`}
+
+function shopPicker(c){const ranked=rankShops(c);ui.sel=ui.sel.filter(id=>ranked.some(r=>r.sh.id===id));
+  return `<div class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Matched shops (${ranked.length})</h3><span class="note">within ${c.radius} km of ${esc(c.area)}</span></div>
+  ${mapSvg(c,ranked)}
+  ${ranked.length?ranked.slice(0,9).map((r,i)=>{const sel=ui.sel.includes(r.sh.id);return `<div class="shop ${sel?"sel":""}"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="rank">${i+1}</span><div><b>${esc(r.sh.name)}</b> ${r.sc.isNew?"":`<span class="status">Verified record</span>`}<div class="note">${esc(SPEC[r.code]||SERVICE[r.code]||"")} · ${r.t.min} min · ${r.t.km.toFixed(1)} km · ${r.open?"Open now":"Closed now"}${r.sh.fee?` · inspection ${sar(r.sh.fee)}`:" · free inspection"}${r.sc.isNew?"":` · fixed prices in ${Math.round(r.sc.fixedRate*100)}% of jobs`}</div></div></div>
+  <button class="btn small ${sel?"pri":""}" data-act="pick" data-id="${esc(r.sh.id)}" aria-pressed="${sel}">${sel?"Selected":"Select"}</button></div>
+  <ul>${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="row" style="margin-top:6px"><a class="note" href="https://www.google.com/maps/dir/?api=1&destination=${r.sh.lat.toFixed(5)},${r.sh.lng.toFixed(5)}" target="_blank" rel="noopener">Directions in Google Maps</a></div></div>`}).join(""):`<p class="ok">No verified shop matches within ${c.radius} km. Try a wider distance.</p><button class="btn" data-act="widen">Search within 50 km</button>`}
+  <div class="row" style="position:sticky;bottom:8px;background:var(--card);padding:8px 0"><button class="btn pri" data-act="send" ${ui.sel.length?"":"disabled"}>Send case to ${ui.sel.length||""} shop${ui.sel.length===1?"":"s"}</button><span class="note">Choose 1 to 3. Your contact is shared only with them.</span><button class="btn small warn" data-act="cancelcase">Cancel case</button></div></div>`}
+
+function quotesPanel(c){const out=[`<div class="card stack" style="margin-top:14px">`];const q=c.quotes||{};const sent=c.sentTo||[];
+  if(c.status==="Cancelled")return `<div class="card" style="margin-top:14px"><p>This case was cancelled.</p></div>`;
+  if(["Sent","Quoted"].includes(c.status)){const kinds=new Set();
+    out.push(`<h3>Quotes</h3><p class="note">Sent to ${sent.length} shop${sent.length===1?"":"s"} · ${Object.values(q).filter(x=>!x.declined).length} replied · quotes stay valid for 48 hours</p>
+    <div class="scroll"><table><thead><tr><th>Shop</th><th class="num">Inspection</th><th class="num">Price</th><th>Type</th><th>Time</th><th>Record</th><th></th></tr></thead><tbody>${sent.map(id=>{const sh=shopById(id),x=q[id],sc=score(sh);const rec=sc.isNew?"New":`${sc.held}/${sc.jobs} held`;
+      let cells;
+      if(!x)cells=`<td colspan="6" class="note">Waiting for a reply…</td>`;
+      else if(x.declined)cells=`<td colspan="6" class="note">Declined: ${esc(x.reason)}</td>`;
+      else if(x.inspectFirst){kinds.add("inspect");const booked=(c.inspections||[]).includes(id);cells=`<td class="num">${x.fee?sar(x.fee):"Free"}</td><td class="num note">–</td><td>Inspect first</td><td>${esc(x.time)}</td><td>${rec}</td><td>${booked?`<span class="status">Inspection booked</span>`:`<button class="btn small" data-act="book" data-id="${esc(id)}">Book</button>`}</td>`}
+      else{const k=qkind(x);kinds.add(k);cells=`<td class="num">${x.fee?sar(x.fee):"Free"}</td><td class="num">${k==="fixed"?sar(x.low):sar(x.low)+"–"+x.high.toLocaleString("en")}</td><td>${k==="fixed"?"Fixed price":"Estimate"}${x.afterInspection?`<div class="note">after inspection</div>`:""}</td><td>${esc(x.time)}</td><td>${rec}</td><td><button class="btn small pri" data-act="accept" data-id="${esc(id)}">Accept</button></td>`}
+      return `<tr><td>${esc(sh.name)}</td>${cells}</tr>`}).join("")}</tbody></table></div>
+    ${["fixed","estimate","inspect"].filter(k=>kinds.has(k)).map(k=>`<p class="note" style="margin:0">${esc(QNOTE[k])}</p>`).join("")}
+    <p class="note">Accepting locks the quote. Any extra work needs your approval in the app first.</p>
+    <details><summary>Demo shortcut</summary><p class="note">To demo alone, let the selected shops reply now (shops with a booked inspection send their quote after inspecting). Otherwise switch to the Workshop view and reply as the shop.</p><button class="btn small" data-act="autoquote">Shops reply now (demo)</button></details>`)}
+  const acc=c.accepted&&q[c.accepted];
+  if(acc){const sh=shopById(c.accepted);const k=qkind(acc);out.push(`<h3>Accepted quote</h3><dl class="kv"><dt>Shop</dt><dd>${esc(sh.name)}</dd><dt>Price</dt><dd>${esc(priceText(acc))} · inspection ${acc.fee?sar(acc.fee):"free"}</dd><dt>Locked</dt><dd>${esc(fmtT(c.lockedAt))}</dd><dt>Contact</dt><dd>Directions: <a href="https://www.google.com/maps/dir/?api=1&destination=${sh.lat.toFixed(5)},${sh.lng.toFixed(5)}" target="_blank" rel="noopener">Google Maps</a></dd></dl><p class="note" style="margin:0">${esc(QNOTE[k])}</p>`);
+    for(const r of c.revisions||[])out.push(`<div class="${r.decision==="Pending"?"alert":"ok"}" style="${r.decision==="Pending"?"color:var(--ink)":""}"><b>${k==="fixed"?"Extra work requested, new total":"Revised quote"}: ${sar(r.amount)}</b> <span class="note">${esc(fmtT(r.at))}</span><p dir="auto" style="margin:4px 0">${esc(r.reason)}</p>${r.decision==="Pending"?`<div class="row"><button class="btn pri small" data-act="rev" data-v="Approved">Approve ${sar(r.amount)}</button><button class="btn small" data-act="rev" data-v="Declined">Decline</button></div><p class="note" style="margin:6px 0 0">If you decline, the shop does only the work you approved.</p>`:`<span class="status">${esc(r.decision)}</span>`}</div>`);
+    if(c.status==="Accepted")out.push(`<p class="ok">The shop is working on your car. You'll be asked to confirm when it records the outcome.</p>`);
+    if(c.outcome){const o=c.outcome;out.push(`<h3>Job outcome from the shop</h3><dl class="kv"><dt>Actual fault</dt><dd>${esc(SPEC[o.spec]||SERVICE[o.spec]||o.spec)}: ${esc(o.desc)}</dd><dt>Parts</dt><dd>${esc(o.parts||"None")}</dd><dt>Final price</dt><dd><b>${sar(o.final)}</b> (approved up to ${sar(lastApproved(c))})</dd></dl>`)}
+    if(c.status==="Outcome recorded")out.push(`<form class="stack" data-form="confirm"><label>Did you pay ${sar(c.outcome.final)}?</label><div class="row"><button class="btn pri" name="m" value="yes">Yes, that's what I paid</button></div><div class="row" style="align-items:flex-end"><div style="flex:1 1 160px"><label for="paid">Or enter what you paid (SAR)</label><input id="paid" name="paid" type="number" min="0" inputmode="numeric"></div><button class="btn" name="m" value="other">Save amount</button></div></form>`);
+    if(c.status==="Price confirmed"&&c.type==="repair"){if(c.fixDue)out.push(`<div class="stack"><h3>Seven-day check: is the problem fixed?</h3><div class="row">${["Fixed","Partly fixed","Not fixed"].map(x=>`<button class="btn ${x==="Fixed"?"pri":""}" data-act="fix" data-v="${x}">${x}</button>`).join("")}</div><button class="btn small" data-act="fix" data-v="No answer">No answer after 7 more days (demo)</button></div>`);
+      else out.push(`<p class="ok">Price confirmed: ${sar(c.confirm.paid)}. In seven days we'll ask whether the problem is fixed.</p><button class="btn small" data-act="skip7">Skip 7 days (demo)</button>`)}
+    if(c.status==="Verified")out.push(`<p class="ok"><b>Verified.</b> Paid ${sar(c.confirm.paid)}${c.fix?` · fix check: ${esc(c.fix.answer)}`:""}. This job now counts toward ${esc(sh.name)}'s record${c.ai&&!c.ai.manual&&c.type==="repair"?" and the assistant's accuracy":""}.</p>`);
+    if(c.status==="Disputed")out.push(`<p class="alert" style="color:var(--ink)"><b>Disputed.</b> The admin is reviewing this job. It is left out of the shop's scores, and the case continues after the decision.</p>`);
+    if(c.dispute)out.push(`<p class="ok">Dispute (${esc(c.dispute.by)}): “${esc(c.dispute.reason)}” · ${esc(c.dispute.status)}${c.dispute.decision?" · "+esc(c.dispute.decision==="Include"?"job counted":"job excluded")+": "+esc(c.dispute.decisionReason):""}</p>`);
+    if(["Outcome recorded","Price confirmed","Verified"].includes(c.status)&&!c.dispute)out.push(`<details><summary>Something wrong? Dispute this job</summary><form class="stack" data-form="dispute" style="margin-top:8px"><label for="dr">Reason</label><input id="dr" name="reason" required><button class="btn warn small">Open dispute</button><p class="note">Allowed within 14 days. The job is left out of the shop's scores until the admin decides.</p></form></details>`)}
+  out.push(`</div>`);return out.join("")}
+
+/* ------------------------------------------------------------------ WORKSHOP */
+function wsView(){const sh=shopById(ui.ws);const mine=Object.values(S.cases).filter(c=>(c.sentTo||[]).includes(ui.ws)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  const cur=ui.wsCase&&S.cases[ui.wsCase]&&(S.cases[ui.wsCase].sentTo||[]).includes(ui.ws)?S.cases[ui.wsCase]:null;const sc=score(sh);
+  return `<div class="grid2"><aside class="stack"><div><label for="wsSel">Signed in as a user of</label><select id="wsSel" data-act="wssel">${shops().filter(s=>s.verified).map(s=>`<option value="${esc(s.id)}" ${s.id===ui.ws?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+  <div class="card"><h3>My verified record</h3>${sc.isNew?`<p class="note">New: ${sc.jobs} verified job${sc.jobs===1?"":"s"}. Scores appear after 5.</p>`:`<dl class="kv" style="margin-top:8px"><dt>Quote held</dt><dd>${Math.round(sc.heldRate*100)}% (${sc.held}/${sc.jobs})</dd><dt>Unapproved increases</dt><dd>${Math.round(sc.unappRate*100)}% (${sc.unapp}/${sc.jobs})</dd><dt>First-time fix</dt><dd>${Math.round(sc.fixRate*100)}% (${sc.fixed}/${sc.fixAns})</dd><dt>Fixed-price jobs</dt><dd>${Math.round(sc.fixedRate*100)}% (${sc.fixedJobs}/${sc.jobs})</dd></dl>`}<p class="note">Last 12 months, disputed jobs excluded. Includes sample history.</p></div>
+  <div><h3 style="margin-bottom:8px">Cases sent to us</h3>${mine.length?`<ul class="list">${mine.map(c=>{const q=c.quotes&&c.quotes[ui.ws];const st=c.accepted&&c.accepted!==ui.ws?"Closed for us":c.status==="Cancelled"?"Cancelled":q&&!c.accepted?(q.declined?"Declined":q.inspectFirst?((c.inspections||[]).includes(ui.ws)?"Inspection booked":"Inspection requested"):"Quoted"):c.status;return `<li><button class="case" data-act="wsopen" data-id="${esc(c.id)}" aria-current="${cur&&cur.id===c.id}"><b>${esc(c.vehicle)}</b><span class="status">${esc(st)}</span> <span class="note">${esc(fmtT(c.createdAt))}</span></button></li>`}).join("")}</ul>`:`<p class="note">None yet.</p>`}</div></aside>
+  <section>${cur?wsCase(cur):mine.length?`<div class="card"><p>Choose a case from “Cases sent to us”.</p></div>`:`<div class="card"><p>No cases have been sent to this shop yet. In the Driver view, describe a problem, select this shop and send the case.</p></div>`}</section></div>`}
+
+function wsCase(c){const q=(c.quotes||{})[ui.ws];const mineAccepted=c.accepted===ui.ws;const out=[`<div class="card stack"><div class="row" style="justify-content:space-between"><h2>${esc(c.vehicle)}</h2><span class="status">${esc(c.accepted&&!mineAccepted?"Closed for us":c.status)}</span></div>`];
+  if(c.type==="maintenance")out.push(`<p><b>Maintenance request:</b> ${esc(SERVICE[c.service])}</p>`);
+  else{out.push(`<div><b>Symptom summary</b><p style="margin:4px 0">${esc(c.ai&&!c.ai.manual?c.ai.summary:c.description)}</p></div>`);
+    if(c.ai&&c.ai.areas&&c.ai.areas.length)out.push(`<div><b>Areas to check</b><ul style="margin:4px 0;padding-inline-start:18px">${c.ai.areas.map(a=>`<li>${esc(a)}</li>`).join("")}</ul></div>`);
+    if((c.answers||[]).length)out.push(`<details><summary>Driver's own words and answers</summary><p dir="auto">“${esc(c.description)}”</p><ul>${c.answers.map(a=>`<li dir="auto">${esc(a.q)}: <b>${esc(a.a)}</b></li>`).join("")}</ul></details>`);
+    out.push(`<p class="note">Safety level shown to the driver: ${esc(LEVEL[c.appliedSafety][0])}. The AI's specialty and confidence are not shared with workshops.</p>`)}
+  out.push(`<p class="note">Driver contact (shared because the case was sent to you): demo driver, 05X XXX XXXX</p>`);
+  if(c.status==="Cancelled")out.push(`<p class="ok">The driver cancelled this case.</p>`);
+  else if(c.accepted&&!mineAccepted)out.push(`<p class="ok">The driver chose another shop. This case is closed for you.</p>`);
+  else if(["Sent","Quoted"].includes(c.status)&&(!q||(q.inspectFirst&&(c.inspections||[]).includes(ui.ws)))){const after=!!q;const kind=after&&ui.qkind==="inspect"?"fixed":ui.qkind;
+    const chip=(v,l)=>`<button type="button" class="chip" data-act="qkind" data-v="${v}" aria-pressed="${kind===v}">${l}</button>`;
+    const help={fixed:"One price for the whole job. You cannot charge more unless the driver approves extra work in the app. Best for jobs with a known scope (oil change, brake pads, battery).",estimate:"A price range. The driver sees: “Estimate only. The final price may change after inspection. Any increase must be approved by you in the app.”",inspect:"Ask the driver to bring the car in first. You send a fixed price or an estimate after inspecting it."}[kind];
+    out.push(`<form class="stack" data-form="quote"><h3>${after?"Inspection done: send your quote":"Reply to this case"}</h3>
+    <div class="chips" role="group" aria-label="Quote type">${chip("fixed","Fixed price")}${chip("estimate","Estimate (range)")}${after?"":chip("inspect","Inspect first, then quote")}</div><p class="note" style="margin:0">${esc(help)}</p>
+    <div class="row" style="align-items:flex-end">
+    <div style="flex:1 1 120px"><label for="qf">Inspection fee</label><input id="qf" name="fee" type="number" min="0" value="${after?q.fee:shopById(ui.ws).fee}"></div>
+    ${kind==="fixed"?`<div style="flex:1 1 120px"><label for="qp">Price (SAR)</label><input id="qp" name="price" type="number" min="0" required></div>`:kind==="estimate"?`<div style="flex:1 1 120px"><label for="ql">Price from</label><input id="ql" name="low" type="number" min="0" required></div><div style="flex:1 1 120px"><label for="qh">Price to</label><input id="qh" name="high" type="number" min="0" required></div>`:""}
+    <div style="flex:1 1 140px"><label for="qt">${kind==="inspect"?"Can inspect":"Time"}</label><select id="qt" name="time"><option>Same day</option><option>Next day</option><option>2–3 days</option><option>About a week</option></select></div></div>
+    <div class="row"><button class="btn pri">${kind==="inspect"?"Ask to inspect first":"Send quote"}</button></div></form>
+    ${after?"":`<details><summary>Decline this case</summary><form class="row" data-form="decline" style="margin-top:8px;align-items:flex-end"><div style="flex:1 1 200px"><label for="dcr">Reason</label><input id="dcr" name="reason" required></div><button class="btn warn">Decline</button></form></details>`}`)}
+  else if(q&&!c.accepted)out.push(`<p class="ok">${q.declined?"You declined this case.":q.inspectFirst?"You asked to inspect the car first. Waiting for the driver to book the inspection.":`Quote sent: ${esc(priceText(q))}. Waiting for the driver.`}</p>`);
+  if(mineAccepted){const acc=q;const fixedQ=qkind(acc)==="fixed";out.push(`<p class="ok">Accepted quote, locked ${esc(fmtT(c.lockedAt))}: ${esc(priceText(acc))}. Approved amount now: <b>${sar(lastApproved(c))}</b>${fixedQ?". Fixed price: the final price must not exceed the approved amount.":""}</p>`);
+    for(const r of c.revisions||[])out.push(`<p class="note">Revision ${sar(r.amount)}: ${esc(r.decision)}</p>`);
+    if(c.status==="Accepted"){out.push(`<details class="card"><summary>${fixedQ?"Found separate extra work? Ask the driver to approve it":"Found more work? Request a revised quote"}</summary><form class="stack" data-form="revise" style="margin-top:8px"><div><label for="ra">New total (SAR)</label><input id="ra" name="amount" type="number" min="0" required></div><div><label for="rr">Reason</label><input id="rr" name="reason" required></div><button class="btn">Send to driver for approval</button><p class="note">Do the extra work only after the driver approves.</p></form></details>
+    <form class="stack" data-form="outcome"><h3>Record the job outcome</h3><div><label for="os">Actual fault (specialty)</label><select id="os" name="spec">${(c.type==="maintenance"?[[c.service,SERVICE[c.service]]]:REPAIR).map(s=>`<option value="${s[0]}" ${(c.recSpecs||[]).includes(s[0])&&shopById(ui.ws).specs.includes(s[0])?"selected":""}>${esc(s[1])}</option>`).join("")}</select></div>
+    <div><label for="od">What was done</label><input id="od" name="desc" required></div><div><label for="op">Parts replaced</label><input id="op" name="parts"></div><div><label for="of">Final price (SAR)</label><input id="of" name="final" type="number" min="0" required value="${lastApproved(c)}"></div><button class="btn pri">Submit outcome</button></form>`)}
+    else if(c.status==="Revision pending")out.push(`<p class="alert" style="color:var(--ink)">Waiting for the driver to approve the revised quote.</p>`);
+    else if(c.outcome)out.push(`<p class="ok">Outcome recorded: ${esc(c.outcome.desc)}, final ${sar(c.outcome.final)}.${c.confirm?` Driver confirmed ${sar(c.confirm.paid)}.`:""}${c.fix?` Fix check: ${esc(c.fix.answer)}.`:""}</p>`)}
+  if(c.outcome&&mineAccepted&&!c.dispute)out.push(`<details><summary>Dispute the driver's confirmation</summary><form class="stack" data-form="dispute" style="margin-top:8px"><label for="dr2">Reason</label><input id="dr2" name="reason" required><button class="btn warn small">Open dispute</button></form></details>`);
+  out.push(`</div>`);return out.join("")}
+
+/* ------------------------------------------------------------------ ADMIN */
+function adminView(){const tabs=[["accuracy","AI accuracy"],["weights","Ranking weights"],["workshops","Workshops"],["disputes","Disputes"],["audit","Audit log"]];
+  return `<div class="tabs" role="group" aria-label="Admin sections">${tabs.map(t=>`<button data-act="atab" data-v="${t[0]}" aria-pressed="${ui.adminTab===t[0]}">${t[1]}${t[0]==="disputes"?` (${Object.values(S.cases).filter(c=>c.dispute&&c.dispute.status==="Open").length})`:""}</button>`).join("")}</div>${({accuracy:adAcc,weights:adW,workshops:adShops,disputes:adDisp,audit:adAudit})[ui.adminTab]()}`}
+function adAcc(){const acc=accuracy();const alerts=REPAIR.filter(s=>acc[s[0]].alert);
+  return `<div class="stack">${alerts.map(s=>`<p class="alert">${esc(s[1])}: top-specialty accuracy ${Math.round(acc[s[0]].r1*100)}% over ${acc[s[0]].n} cases, below 60%. Threshold raised automatically: low-confidence cases now go to General inspection (FR-22).</p>`).join("")}
+  <div class="card"><h2 style="margin-bottom:8px">Accuracy by specialty (last 90 days)</h2><div class="scroll"><table class="stack acc"><thead><tr><th>Specialty</th><th class="num">Cases</th><th class="num">Top 1</th><th class="num">Top 2</th><th class="num">One-specialty threshold</th><th class="num">Two-specialty threshold</th><th>Shown to drivers</th></tr></thead><tbody>
+  ${REPAIR.map(s=>{const a=acc[s[0]],t=S.settings.thr[s[0]];return `<tr><td>${esc(s[1])}</td><td class="num">${a.n}</td><td class="num">${a.n?Math.round(a.r1*100)+"%":"–"}</td><td class="num">${a.n?Math.round(a.r2*100)+"%":"–"}</td><td class="num"><input aria-label="One-specialty threshold for ${esc(s[1])}" type="number" min="50" max="100" value="${t.one}" data-thr="${s[0]}" data-k="one" style="width:80px;text-align:end"></td><td class="num"><input aria-label="Two-specialty threshold for ${esc(s[1])}" type="number" min="0" max="99" value="${t.two}" data-thr="${s[0]}" data-k="two" style="width:80px;text-align:end"></td><td>${a.public?"Yes":"No (fewer than 20)"}</td></tr>`}).join("")}</tbody></table></div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" data-act="savethr">Save thresholds</button><span class="note">Applies from the next case. Figures combine sample history with cases verified in this prototype.</span></div></div></div>`}
+function adW(){const W=S.settings.weights;return `<form class="card stack" data-form="weights" style="max-width:560px"><h2>Ranking weights</h2><p class="note">The same weights apply to every shop. No payment changes a shop's ranking (NFR-12).</p>
+  ${[["rec","Verified record"],["time","Travel time"],["budget","Budget fit"],["open","Open now"]].map(k=>`<div class="row"><label for="w${k[0]}" style="flex:1 1 140px;margin:0">${k[1]}</label><input id="w${k[0]}" name="${k[0]}" type="number" min="0" max="100" value="${W[k[0]]}" style="width:110px;text-align:end"><span>%</span></div>`).join("")}
+  ${ui.err?`<p class="alert">${esc(ui.err)}</p>`:""}<button class="btn pri">Save weights</button></form>`}
+function adShops(){const list=shops();return `<div class="grid2"><form class="card stack" data-form="addshop"><h2>Add a workshop</h2><p class="note">In the full system the admin searches Google Places to fill the name, address and hours (FR-23). Here, enter them by hand.</p>
+  <div><label for="an">Name</label><input id="an" name="name" required></div><div><label for="ad">District</label><select id="ad" name="district">${DISTRICTS.map(d=>`<option>${esc(d[0])}</option>`).join("")}</select></div>
+  <div><label for="acr">Commercial registration number</label><input id="acr" name="cr" required inputmode="numeric"></div>
+  <fieldset style="border:1px solid var(--line);border-radius:10px"><legend>Specialties</legend><div class="chips">${SPECS.map(s=>`<label style="font-weight:400;display:flex;gap:6px;align-items:center"><input type="checkbox" name="spec" value="${s[0]}" style="width:auto;min-height:0">${esc(s[1])}</label>`).join("")}</div></fieldset>
+  <div class="row"><div style="flex:1"><label for="af">Inspection fee</label><input id="af" name="fee" type="number" min="0" value="50"></div><label style="flex:1;font-weight:400;display:flex;gap:6px;align-items:center"><input type="checkbox" name="towed" style="width:auto;min-height:0">Accepts towed cars</label></div>
+  <button class="btn pri">Save as pending</button></form>
+  <div class="card"><h2 style="margin-bottom:8px">Workshops (${list.length})</h2><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>District</th><th>Specialties</th><th>Status</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.district)}</td><td>${esc(s.specs.map(x=>SPEC[x]).join(", "))}</td><td>${s.verified?"Verified":"Pending"}</td><td>${s.verified?"":`<button class="btn small pri" data-act="verify" data-id="${esc(s.id)}">Verify</button>`}</td></tr>`).join("")}</tbody></table></div></div></div>`}
+function adDisp(){const ds=Object.values(S.cases).filter(c=>c.dispute);if(!ds.length)return `<div class="card"><p>No disputes. A driver or workshop can open one from a case within 14 days.</p></div>`;
+  return ds.map(c=>{const d=c.dispute,sh=shopById(c.accepted);return `<div class="card stack" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${esc(sh?sh.name:"")} · ${esc(c.vehicle)}</h3><span class="status">${esc(d.status)}</span></div><p>Raised by ${esc(d.by)}: “${esc(d.reason)}”</p>
+  <dl class="kv"><dt>Accepted quote</dt><dd>${esc(priceText(c.quotes[c.accepted]))}</dd><dt>Approved amount</dt><dd>${sar(lastApproved(c))}</dd><dt>Final (shop)</dt><dd>${c.outcome?sar(c.outcome.final):"–"}</dd><dt>Paid (driver)</dt><dd>${c.confirm?sar(c.confirm.paid):"–"}</dd></dl>
+  ${d.status==="Open"?`<form class="row" data-form="decide" data-id="${esc(c.id)}" style="align-items:flex-end"><div style="flex:1 1 220px"><label for="dz${esc(c.id)}">Decision reason</label><input id="dz${esc(c.id)}" name="reason" required></div><button class="btn" name="d" value="Include">Count the job</button><button class="btn warn" name="d" value="Exclude">Exclude the job</button></form>`:`<p class="ok">${esc(d.decision)}: ${esc(d.decisionReason)}</p>`}
+  <button class="btn small" data-act="auditcase" data-id="${esc(c.id)}">View this case's audit log</button></div>`}).join("")}
+function adAudit(){const f=ui.auditFilter;const rows=S.audit.filter(a=>!f||a.caseId===f).slice(0,200);
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2>Audit log</h2><div class="row">${f?`<span class="note">Case ${esc(f.slice(-6))}</span><button class="btn small" data-act="auditcase" data-id="">Show all</button>`:""}<button class="btn small" data-act="copycsv">Copy as CSV</button></div></div>
+  <p class="note">Append-only: entries are never edited or deleted.</p><div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Case</th><th>Details</th></tr></thead><tbody>${rows.map(a=>`<tr><td style="white-space:nowrap">${esc(fmtT(a.at))}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.caseId?a.caseId.slice(-6):"")}</td><td>${esc(a.details)}</td></tr>`).join("")||`<tr><td colspan="5" class="note">No entries yet.</td></tr>`}</tbody></table></div></div>`}
+
+/* ------------------------------------------------------------------ render */
+function render(){pending=false;document.querySelectorAll(".roles button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===ui.role)));
+  const banner=S.mode==="local"?`<p class="note" style="margin:0 0 12px">Shared saving is not available in this view, so data lasts only until you reload.</p>`:S.stale?`<p class="note" style="margin:0 0 12px">Saved data can't be reached yet; what you see may be out of date.</p>`:"";
+  $("#main").innerHTML=banner+(ui.role==="driver"?driverView():ui.role==="workshop"?wsView():adminView())}
+
+/* ------------------------------------------------------------------ actions */
+function toDetail(){if(innerWidth>=860)return;setTimeout(()=>{const s=document.querySelector("#main section");if(s)s.scrollIntoView({block:"start"})},0)}
+async function startTriage(){const d=ui.draft;ui.err="";
+  if(d.type==="maintenance"){const c={id:uid("c"),type:"maintenance",createdAt:nowIso(),vehicle:d.vehicle.trim(),service:d.service,area:d.area,radius:+d.radius,budget:d.budget,status:"Triaged",recSpecs:[],quotes:{},revisions:[]};
+    ui.wiz=null;ui.caseId=c.id;ui.sel=[];await saveCase(c);audit("Driver","Maintenance case created",c.id,SERVICE[c.service]);return}
+  if(d.description.trim().length<5){ui.err="Please describe the problem in a few words.";render();return}
+  const c={id:uid("c"),type:"repair",createdAt:nowIso(),vehicle:d.vehicle.trim(),description:d.description.trim().slice(0,1000),drivable:d.drivable,drivableText:{yes:"Yes",unsure:"Yes, but it feels unsafe",no:"No"}[d.drivable],area:d.area,radius:+d.radius,budget:d.budget,answers:[],quotes:{},revisions:[],photos:ui.photos.length};
+  ui.wiz={step:"thinking",c,questions:[],qi:0};ui.busy="Reading your description…";render();
+  if(!sample){ui.wiz.step="manual";ui.wiz.why="The AI is not available in this view.";render();return}
+  try{ui.wiz.questions=await askQuestions(c,ui.photos)}catch(e){if(e&&e.code==="not_granted"){ui.wiz.step="manual";ui.wiz.why="AI access was not allowed.";render();return}ui.wiz.questions=[]}
+  if(ui.wiz.questions.length){ui.wiz.step="questions";ui.busy="";render()}else await finishTriage()}
+async function finishTriage(){const w=ui.wiz,c=w.c;w.step="thinking";ui.busy="Working out which shop you need…";render();
+  let ai;try{ai=await askTriage(c,ui.photos)}catch(e){w.step="manual";w.why=e&&e.code==="timeout"?"The AI did not answer within 20 seconds.":e&&e.code==="rate_limited"?"The AI is busy right now.":"The AI could not answer this time.";ui.busy="";audit("System","AI unavailable, manual choice offered","",w.why);render();return}
+  const s=applySafety(ai.safety,c.drivable,c.description+" "+(c.answers||[]).map(a=>a.a).join(" "));const g=gate(ai);
+  Object.assign(c,{ai,appliedSafety:s.level,safetyBy:s.by,recSpecs:g.specs,gate:g.gate,gateRaised:g.raised,status:"Triaged"});
+  ui.wiz=null;ui.busy="";ui.caseId=c.id;ui.sel=[];ui.photos=[];ui.draft.description="";await saveCase(c);
+  audit("AI","Triage result",c.id,`${ai.s1} ${ai.c1}%, ${ai.s2} ${ai.c2}%, AI safety ${ai.safety}, applied ${s.level} (${s.by}), gate ${g.gate}${g.raised?" (raised threshold)":""}`)}
+async function manualSpec(code){const c=ui.wiz.c;const s=applySafety("safe",c.drivable,c.description);
+  Object.assign(c,{ai:{manual:true},appliedSafety:s.level,safetyBy:s.by,recSpecs:[code],gate:"manual",status:"Triaged"});ui.wiz=null;ui.caseId=c.id;ui.sel=[];ui.photos=[];await saveCase(c);audit("Driver","Specialty chosen manually (degraded mode)",c.id,SPEC[code])}
+
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.type==="file")return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
+  if(a==="role"){ui.role=v;ui.err="";render();return}
+  if(a==="new"){ui.wiz={step:"input"};ui.caseId=null;ui.err="";ui.photos=[];render();setTimeout(()=>{const t=$("#desc")||$("#veh");t&&t.focus()},0);return}
+  if(a==="cancelwiz"){ui.wiz=null;render();return}
+  if(a==="dtype"){ui.draft.type=v;render();return}
+  if(a==="drv"){ui.draft.drivable=v;render();return}
+  if(a==="open"){ui.caseId=id;ui.wiz=null;ui.sel=[];render();toDetail();return}
+  if(a==="answer"){const w=ui.wiz,q=w.questions[w.qi];w.c.answers=w.c.answers.slice(0,w.qi);w.c.answers.push({q:q.q,a:q.options[+b.dataset.i]});w.qi++;if(w.qi<w.questions.length)render();else await finishTriage();return}
+  if(a==="qback"){ui.wiz.qi--;render();return}
+  if(a==="qskip"){await finishTriage();return}
+  if(a==="manualspec"){await manualSpec(v);return}
+  if(a==="qkind"){ui.qkind=v;render();return}
+  if(a==="mic"){if(ui.listening){dict.stop().catch(()=>{});return}try{dict.start().catch(e=>{ui.listening=false;toast(e&&e.code==="not_granted"?"Voice input was not allowed. You can keep typing.":"Voice input stopped.");render()});ui.listening=true;render()}catch(e){}return}
+  const c=S.cases[ui.role==="workshop"?ui.wsCase:ui.caseId];
+  if(a==="pick"){if(ui.sel.includes(id))ui.sel=ui.sel.filter(x=>x!==id);else if(ui.sel.length<3)ui.sel.push(id);else toast("You can send a case to at most 3 shops.");render();return}
+  if(a==="widen"){c.radius=50;await saveCase(c);return}
+  if(a==="send"){c.sentTo=ui.sel.slice();c.status="Sent";c.sentAt=nowIso();ui.sel=[];await saveCase(c);audit("Driver","Case sent to shops",c.id,c.sentTo.map(x=>shopById(x).name).join(", "));toast("Sent. Each shop is notified in the app (email and SMS are not part of the prototype).");return}
+  if(a==="cancelcase"){c.status="Cancelled";await saveCase(c);audit("Driver","Case cancelled",c.id,"");return}
+  if(a==="autoquote"){c.sentTo.forEach((sid,i)=>{const cur=c.quotes[sid];const booked=(c.inspections||[]).includes(sid);if(cur&&!(cur.inspectFirst&&booked))return;
+      const sh=shopById(sid);const code=c.type==="maintenance"?c.service:(c.recSpecs.find(s=>sh.specs.includes(s))||"GEN");const pr=priceRange(sh,code);
+      const lo=Math.round((pr[0]+(pr[1]-pr[0])*0.25)/10)*10,hi=Math.round((pr[0]+(pr[1]-pr[0])*0.55)/10)*10,mid=Math.round((lo+hi)/20)*10;const time=["Same day","Next day","2–3 days"][sid.charCodeAt(2)%3];
+      if(cur&&cur.inspectFirst){c.quotes[sid]={kind:"fixed",fee:cur.fee,low:mid,high:mid,time,at:nowIso(),afterInspection:true};audit(sh.name,"Quote sent after inspection (demo shortcut)",c.id,`fixed ${mid}`);return}
+      if(c.type==="maintenance"){c.quotes[sid]={kind:"fixed",fee:sh.fee,low:mid,high:mid,time,at:nowIso()};audit(sh.name,"Quote sent (demo shortcut)",c.id,`fixed ${mid}`);return}
+      if(i===1){c.quotes[sid]={inspectFirst:true,fee:sh.fee,time,at:nowIso()};audit(sh.name,"Asked to inspect first (demo shortcut)",c.id,`fee ${sh.fee}`);return}
+      c.quotes[sid]={kind:"estimate",fee:sh.fee,low:lo,high:hi,time,at:nowIso()};audit(sh.name,"Quote sent (demo shortcut)",c.id,`estimate ${lo}–${hi}`)});
+    c.status="Quoted";await saveCase(c);return}
+  if(a==="book"){c.inspections=[...new Set([...(c.inspections||[]),id])];await saveCase(c);audit("Driver","Inspection booked",c.id,shopById(id).name);toast("Inspection booked. Take the car to the shop; it sends a fixed price or an estimate after inspecting it.");return}
+  if(a==="accept"){if(!c.quotes[id]||c.quotes[id].inspectFirst||c.quotes[id].declined)return;c.accepted=id;c.lockedAt=nowIso();c.status="Accepted";await saveCase(c);audit("Driver","Quote accepted and locked",c.id,`${shopById(id).name}: ${priceText(c.quotes[id])}`);toast("Quote locked. The other shops are told the case is closed for them.");return}
+  if(a==="rev"){const r=c.revisions[c.revisions.length-1];r.decision=v;r.decidedAt=nowIso();c.status="Accepted";await saveCase(c);audit("Driver","Revised quote "+v.toLowerCase(),c.id,sar(r.amount));return}
+  if(a==="skip7"){c.fixDue=true;await saveCase(c);return}
+  if(a==="fix"){c.fix={answer:v,at:nowIso()};c.status="Verified";await saveCase(c);audit(v==="No answer"?"System":"Driver","Fix check: "+v,c.id,"");toast("Verified. The shop's scores and the AI's accuracy are updated.");return}
+  if(a==="wsopen"){ui.wsCase=id;ui.qkind="fixed";render();toDetail();return}
+  if(a==="atab"){ui.adminTab=v;ui.err="";render();return}
+  if(a==="savethr"){let bad=false;document.querySelectorAll("[data-thr]").forEach(i=>{const k=i.dataset.thr,f=i.dataset.k,n=+i.value;if(!(n>=0&&n<=100))bad=true;else S.settings.thr[k][f]=n});
+    for(const k in S.settings.thr){if(S.settings.thr[k].two>=S.settings.thr[k].one)bad=true}if(bad){toast("Each two-specialty threshold must be below the one-specialty threshold, and all between 0 and 100.");return}
+    await saveSettings();audit("Admin","Thresholds changed","",JSON.stringify(S.settings.thr));toast("Thresholds saved. They apply from the next case.");return}
+  if(a==="verify"){const sh=shopById(id);sh.verified=true;await saveShop(sh);audit("Admin","Workshop verified","",sh.name);return}
+  if(a==="auditcase"){ui.adminTab="audit";ui.auditFilter=id;render();return}
+  if(a==="copycsv"){const rows=[["time","actor","action","case","details"],...S.audit.filter(x=>!ui.auditFilter||x.caseId===ui.auditFilter).map(x=>[x.at,x.actor,x.action,x.caseId,x.details])];
+    const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");try{await navigator.clipboard.writeText(csv);toast("Audit log copied as CSV.")}catch(e){toast("Copy was blocked by the browser.")}return}
+});
+document.addEventListener("input",ev=>{const t=ev.target;if(t.dataset.bind){ui.draft[t.dataset.bind]=t.value}});
+document.addEventListener("change",async ev=>{const t=ev.target;
+  if(t.dataset.act==="photos"){const fs=[...t.files].slice(0,3);let lim=null;try{lim=sample&&sample.limits?await sample.limits():null}catch(e){}if(lim&&!lim.images){toast("Photos can't be sent to the AI in this view; describe the problem in words.");return}ui.photos=fs;render();return}
+  if(t.dataset.act==="wssel"){ui.ws=t.value;ui.wsCase=null;ui.qkind="fixed";render();return}
+  if(t.dataset.bind){ui.draft[t.dataset.bind]=t.value}});
+document.addEventListener("submit",async ev=>{const f=ev.target.closest("form[data-form]");if(!f)return;ev.preventDefault();const k=f.dataset.form,fd=new FormData(f),sub=ev.submitter;
+  if(k==="describe"){if(ui.busy)return;await startTriage();return}
+  const c=S.cases[ui.role==="workshop"?ui.wsCase:ui.caseId];
+  if(k==="confirm"){const paid=sub&&sub.value==="other"?+fd.get("paid"):c.outcome.final;if(!(paid>0)){toast("Enter the amount you paid.");return}
+    c.confirm={paid,matches:paid===c.outcome.final,at:nowIso()};c.status=c.type==="maintenance"?"Verified":"Price confirmed";await saveCase(c);audit("Driver","Price confirmed",c.id,`${sar(paid)}${paid===c.outcome.final?" (matches)":" (differs from shop's "+sar(c.outcome.final)+")"}`);return}
+  if(k==="dispute"){c.dispute={by:ui.role==="workshop"?shopById(ui.ws).name:"Driver",reason:String(fd.get("reason")).slice(0,300),status:"Open",at:nowIso(),prev:c.status};c.status="Disputed";await saveCase(c);audit(c.dispute.by,"Dispute opened",c.id,c.dispute.reason);toast("Dispute opened. The job is left out of scores until the admin decides.");return}
+  if(k==="quote"){const prev=c.quotes[ui.ws];const after=!!(prev&&prev.inspectFirst);const kind=after&&ui.qkind==="inspect"?"fixed":ui.qkind;const fee=+fd.get("fee")||0,time=fd.get("time"),sh=shopById(ui.ws);
+    if(kind==="inspect"){c.quotes[ui.ws]={inspectFirst:true,fee,time,at:nowIso()};if(c.status==="Sent")c.status="Quoted";await saveCase(c);audit(sh.name,"Asked to inspect first",c.id,`fee ${fee}, ${time}`);toast("Sent. The driver can book the inspection.");return}
+    let low,high;if(kind==="fixed"){low=high=+fd.get("price");if(!(low>0)){toast("Enter the fixed price.");return}}
+    else{low=+fd.get("low");high=+fd.get("high");if(!(low>0&&high>low)){toast("Enter a range where 'to' is above 'from'. For a single price, choose Fixed price.");return}}
+    c.quotes[ui.ws]={kind,fee,low,high,time,at:nowIso(),afterInspection:after};if(c.status==="Sent")c.status="Quoted";await saveCase(c);
+    audit(sh.name,after?"Quote sent after inspection":"Quote sent",c.id,`${kind}, fee ${fee}, ${kind==="fixed"?low:low+"–"+high}, ${time}`);toast("Quote sent. The driver is notified.");return}
+  if(k==="decline"){c.quotes[ui.ws]={declined:true,reason:String(fd.get("reason")).slice(0,200),at:nowIso()};await saveCase(c);audit(shopById(ui.ws).name,"Case declined",c.id,c.quotes[ui.ws].reason);return}
+  if(k==="revise"){const amt=+fd.get("amount");if(!(amt>0)){toast("Enter the new total.");return}c.revisions=c.revisions||[];c.revisions.push({amount:amt,reason:String(fd.get("reason")).slice(0,300),at:nowIso(),decision:"Pending"});c.status="Revision pending";await saveCase(c);audit(shopById(ui.ws).name,"Revised quote submitted",c.id,`${sar(amt)}: ${fd.get("reason")}`);toast("Sent to the driver for approval.");return}
+  if(k==="outcome"){const fin=+fd.get("final");if(!(fin>0)){toast("Enter the final price.");return}c.outcome={spec:fd.get("spec"),desc:String(fd.get("desc")).slice(0,300),parts:String(fd.get("parts")||"").slice(0,200),final:fin,at:nowIso()};c.status="Outcome recorded";await saveCase(c);
+    const over=overApproved(c,fin);audit(shopById(ui.ws).name,"Outcome recorded",c.id,`${c.outcome.spec}, final ${sar(fin)}${over?" (above approved amount: flagged)":""}`);toast("Outcome recorded. The driver is asked to confirm the price.");return}
+  if(k==="weights"){const w={};let sum=0;for(const x of ["rec","time","budget","open"]){w[x]=Math.round(+fd.get(x));if(!(w[x]>=0))w[x]=0;sum+=w[x]}if(sum!==100){ui.err=`The weights add up to ${sum}%. They must add up to 100%.`;render();return}
+    ui.err="";S.settings.weights=w;await saveSettings();audit("Admin","Ranking weights changed","",JSON.stringify(w));toast("Weights saved.");return}
+  if(k==="addshop"){const specs=fd.getAll("spec");if(!specs.length){toast("Choose at least one specialty.");return}const dname=fd.get("district"),d=DIST[dname];
+    const sh={id:uid("s"),name:String(fd.get("name")).slice(0,80),district:dname,lat:d.lat,lng:d.lng,specs,fee:+fd.get("fee")||0,level:1,open:8,close:22,fri:false,towed:!!fd.get("towed"),verified:false,cr:String(fd.get("cr")).slice(0,20),seed:{jobs:0,held:0,unapp:0,fixAns:0,fixed:0},services:[...new Set(specs.flatMap(s=>SVC_BY_SPEC[s]||[]))]};
+    await saveShop(sh);audit("Admin","Workshop added (pending)","",sh.name);toast("Saved as pending. Verify it to show it to drivers.");return}
+  if(k==="decide"){const cc=S.cases[f.dataset.id];cc.dispute.status="Closed";cc.dispute.decision=sub&&sub.value||"Include";cc.dispute.decisionReason=String(fd.get("reason")).slice(0,300);if(cc.status==="Disputed")cc.status=cc.dispute.prev||"Verified";await saveCase(cc);audit("Admin","Dispute decided: "+cc.dispute.decision,cc.id,cc.dispute.decisionReason);return}
+});
+
+/* ------------------------------------------------------------------ start */
+render();
+(async()=>{
+  try{dict=await cuse("dictation");if(dict){dict.onFinal(({text})=>{ui.draft.description=(ui.draft.description+" "+text).trim().slice(0,1000);const t=$("#desc");if(t)t.value=ui.draft.description});dict.onState(({state})=>{ui.listening=state==="listening";const m=document.querySelector("[data-act=mic]");if(m){m.dataset.on=String(ui.listening);m.textContent=ui.listening?"Stop voice input":"Voice input"}});render()}}catch(e){dict=null}
+})();
+(async()=>{try{sample=await cuse("sample")}catch(e){sample=null}})();
+(async()=>{
+  try{db=await cuse("db")}catch(e){db=null}
+  if(!db){S.mode="local";render();return}
+  S.mode="db";let timer=setTimeout(()=>{S.stale=true;softRender()},10000);const clear=()=>{if(timer){clearTimeout(timer);timer=null;if(S.stale){S.stale=false;softRender()}}};
+  const fail=e=>{clear();toast("Saved data could not be loaded ("+(e&&e.code||"error")+").")};
+  db.collection("cases").onSnapshot(snap=>{const m={};for(const d of snap.docs){const x=d.data();if(x&&x.id)m[d.id]=JSON.parse(JSON.stringify(x))}S.cases=m;if(!snap.metadata.fromCache)clear();softRender()},fail);
+  db.collection("audit").orderBy("at","desc").limit(500).onSnapshot(snap=>{S.audit=snap.docs.map(d=>d.data()).filter(Boolean);softRender()},()=>{});
+  db.collection("shops").onSnapshot(snap=>{const m={};for(const d of snap.docs){const x=d.data();if(x)m[d.id]=JSON.parse(JSON.stringify(x))}S.shopsExtra=m;softRender()},()=>{});
+  db.doc("settings/main").onSnapshot(d=>{if(d.exists){const x=JSON.parse(JSON.stringify(d.data()));S.settings=Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),x);for(const [k] of REPAIR)if(!S.settings.thr[k])S.settings.thr[k]={one:75,two:50}}softRender()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
