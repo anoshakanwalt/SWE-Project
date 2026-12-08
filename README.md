@@ -37,5 +37,3 @@ docs/        SRS (PDF and Word)
 prototype/   single-file web prototype (HTML, CSS, JavaScript) and its README
 media/       demo video and pitching poster
 ```
-
-The project's first direction (an AI-assisted service-request workflow) is kept on the [`first-direction`](../../tree/first-direction) branch.
