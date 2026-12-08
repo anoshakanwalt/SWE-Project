@@ -36,7 +36,6 @@ The prototype covers the full loop for three roles (driver, workshop, admin). Se
 docs/        SRS (PDF and Word)
 prototype/   single-file web prototype (HTML, CSS, JavaScript) and its README
 media/       demo video and pitching poster
-archive/     earlier submissions from the project's first direction
 ```
 
-The project's first direction (an AI-assisted service-request workflow) is kept in [archive/first-direction/](archive/first-direction/).
+The project's first direction (an AI-assisted service-request workflow) is kept on the [`first-direction`](../../tree/first-direction) branch.
